@@ -1,320 +1,213 @@
 /**
- * NEXIFING — MODERN WEB DESIGN & PERFORMANCE ENGINEERING
- * Interactive Logic:
- * - Lenis Smooth Momentum Scrolling (Silky Inertial Glide & Mobile Touch Optimized)
- * - Particle Spore Dust Canvas with Cyan & Indigo Palettes (Mobile Throttled)
- * - Mobile Navigation Drawer with Touch Link Handling
- * - WhatsApp Fast-Track Inquiry Dispatch
- * - Theme Switcher & Back to Top
+ * Nexifing — Interactive behavior
+ * - Accessible mobile navigation drawer
+ * - Interactive PremiKeys storefront preview (tabs, payment toggle, order lookup)
+ * - WhatsApp project brief builder with field-level validation
  */
 
-let lenis = null;
-
-window.addEventListener('DOMContentLoaded', () => {
-  initLenis();
-  initSporeCanvas();
-  initTheme();
-  initHeaderAndScroll();
-  initMobileMenu();
-  initSmoothAnchorScroll();
-  initContactForm();
+document.addEventListener('DOMContentLoaded', () => {
+  initMobileDrawer();
+  initPremiKeysPreview();
+  initBriefForm();
 });
 
-// --- 1. LENIS SMOOTH MOMENTUM SCROLLING (LUXURIOUS SLOW INERTIAL GLIDE) ---
-function initLenis() {
-  if (typeof Lenis === 'undefined') {
-    console.warn('Lenis library not loaded');
-    return;
+function initMobileDrawer() {
+  const toggle = document.getElementById('menu-toggle');
+  const drawer = document.getElementById('mobile-drawer');
+  if (!toggle || !drawer) return;
+
+  function setOpen(open) {
+    drawer.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
   }
 
-  // Smooth slow inertial glide:
-  // - lerp: 0.048 provides that slow, buttery, high-end studio inertia glide that decelerates smoothly.
-  // - wheelMultiplier: 0.8 keeps the distance per wheel notch controlled (~80px), so gentle/weak scrolls never overshoot.
-  // - syncTouch: false ensures touchscreens retain 100% native touch tracking without momentum fling.
-  lenis = new Lenis({
-    lerp: 0.048,
-    wheelMultiplier: 0.8,
-    smoothWheel: true,
-    syncTouch: false,
-    autoResize: true,
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(drawer.hidden);
   });
 
-  // Single dedicated animation loop (avoid duplicate ticks)
-  function raf(time) {
-    if (lenis) {
-      lenis.raf(time);
+  drawer.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setOpen(false));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!drawer.hidden && !drawer.contains(e.target) && !toggle.contains(e.target)) {
+      setOpen(false);
     }
-    requestAnimationFrame(raf);
-  }
-  requestAnimationFrame(raf);
+  });
 
-  // Sync GSAP ScrollTrigger if present
-  if (typeof ScrollTrigger !== 'undefined' && lenis) {
-    lenis.on('scroll', ScrollTrigger.update);
-  }
-}
-
-// --- 2. SMOOTH ANCHOR SCROLLING (LENIS ON DESKTOP, NATIVE ON MOBILE) ---
-function initSmoothAnchorScroll() {
-  const links = document.querySelectorAll('a[href^="#"]');
-  links.forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const targetId = link.getAttribute('href');
-      if (targetId === '#' || !targetId) return;
-
-      const targetEl = document.querySelector(targetId);
-      if (targetEl) {
-        e.preventDefault();
-        
-        // Close mobile drawer if open
-        const menu = document.getElementById('mobile-menu');
-        const toggle = document.getElementById('mobile-toggle');
-        if (menu && menu.classList.contains('open')) {
-          menu.classList.remove('open');
-          if (toggle) toggle.classList.remove('active');
-        }
-
-        const offsetTop = window.innerWidth < 768 ? -65 : -80;
-
-        if (lenis) {
-          lenis.scrollTo(targetEl, {
-            offset: offsetTop,
-            duration: 1.4,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          });
-        } else {
-          const rect = targetEl.getBoundingClientRect();
-          const targetY = rect.top + window.pageYOffset + offsetTop;
-          window.scrollTo({
-            top: targetY,
-            behavior: 'smooth'
-          });
-        }
-      }
-    });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !drawer.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
   });
 }
 
-// --- 3. FLOATING SPORE PARTICLE CANVAS (MOBILE OPTIMIZED) ---
-function initSporeCanvas() {
-  const canvas = document.querySelector('.heroSporeCanvas');
-  if (!canvas) return;
+function initPremiKeysPreview() {
+  const tabs = Array.from(document.querySelectorAll('.preview-tab'));
+  const panels = Array.from(document.querySelectorAll('.preview-panel'));
+  if (!tabs.length) return;
 
-  const ctx = canvas.getContext('2d');
-  const isMobile = window.innerWidth < 768;
-  let width = (canvas.width = canvas.offsetWidth || window.innerWidth);
-  let height = (canvas.height = canvas.offsetHeight || (isMobile ? 550 : 750));
-
-  // Throttled particle count on mobile for zero lag and battery conservation
-  const particleCount = isMobile ? 22 : 110;
-  const particles = [];
-  const particleColors = [
-    '#FFFFFF',
-    '#00F2FE',
-    '#4FACFE',
-    '#937AFF',
-    'rgba(255, 255, 255, 0.7)',
-  ];
-
-  class SporeParticle {
-    constructor() {
-      this.reset(true);
-    }
-
-    reset(initial = false) {
-      this.x = Math.random() * width;
-      this.y = initial ? Math.random() * height : height + 10;
-      this.size = Math.random() * 2.0 + 0.8;
-      this.speedY = Math.random() * 0.55 + 0.2;
-      this.wobble = Math.random() * 0.7 + 0.2;
-      this.wobbleSpeed = Math.random() * 0.02 + 0.01;
-      this.color = particleColors[Math.floor(Math.random() * particleColors.length)];
-      this.opacity = Math.random() * 0.6 + 0.2;
-    }
-
-    update() {
-      this.y -= this.speedY;
-      this.x += Math.sin(this.y * this.wobbleSpeed) * this.wobble;
-
-      if (this.y < -15) {
-        this.reset(false);
-      }
-    }
-
-    draw() {
-      ctx.save();
-      ctx.globalAlpha = this.opacity;
-      ctx.fillStyle = this.color;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  for (let i = 0; i < particleCount; i++) {
-    particles.push(new SporeParticle());
-  }
-
-  function animate() {
-    ctx.clearRect(0, 0, width, height);
-    particles.forEach((p) => {
-      p.update();
-      p.draw();
+  function activateTab(targetTab) {
+    const controlsId = targetTab.getAttribute('aria-controls');
+    tabs.forEach((tab) => {
+      tab.setAttribute('aria-selected', String(tab === targetTab));
     });
-    requestAnimationFrame(animate);
+    panels.forEach((panel) => {
+      panel.hidden = panel.id !== controlsId;
+    });
   }
 
-  animate();
-
-  let resizeTimeout;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(() => {
-      const mob = window.innerWidth < 768;
-      width = canvas.width = canvas.offsetWidth || window.innerWidth;
-      height = canvas.height = canvas.offsetHeight || (mob ? 550 : 750);
-    }, 200);
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const next = (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      activateTab(tabs[next]);
+      tabs[next].focus();
+    });
   });
-}
 
-// --- 4. THEME SYSTEM (PERMANENT DARK MODE) ---
-function initTheme() {
-  document.documentElement.classList.add('dark');
-}
-
-// --- 5. HEADER & SCROLL PROGRESS & BACK TO TOP ---
-function initHeaderAndScroll() {
-  const header = document.getElementById('main-header');
-  const scrollProgress = document.getElementById('scroll-progress');
-  const backToTop = document.getElementById('back-to-top');
-
-  function updateScrollState() {
-    const scrollY = window.scrollY || document.documentElement.scrollTop;
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = maxScroll > 0 ? (scrollY / maxScroll) * 100 : 0;
-
-    if (scrollProgress) {
-      scrollProgress.style.width = `${progress}%`;
-    }
-
-    if (header) {
-      if (scrollY > 30) {
-        header.classList.add('scrolled');
-      } else {
-        header.classList.remove('scrolled');
+  // Catalog item select -> jump to payment check tab
+  const selectedLabel = document.getElementById('preview-selected-item');
+  const paymentTab = document.getElementById('tab-payment');
+  document.querySelectorAll('[data-preview-select]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = btn.getAttribute('data-preview-select');
+      const price = btn.getAttribute('data-preview-price');
+      if (selectedLabel && name && price) {
+        selectedLabel.textContent = `${name} · ${price}`;
       }
-    }
-
-    if (backToTop) {
-      if (scrollY > 400) {
-        backToTop.classList.add('visible');
-      } else {
-        backToTop.classList.remove('visible');
-      }
-    }
-  }
-
-  window.addEventListener('scroll', updateScrollState, { passive: true });
-  updateScrollState();
-
-  if (backToTop) {
-    backToTop.addEventListener('click', () => {
-      if (lenis) {
-        lenis.scrollTo(0, {
-          duration: 1.5,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (paymentTab) activateTab(paymentTab);
     });
-  }
-}
+  });
 
-// --- 6. MOBILE MENU DRAWER WITH FULL TOUCH SUPPORT ---
-function initMobileMenu() {
-  const toggle = document.getElementById('mobile-toggle');
-  const menu = document.getElementById('mobile-menu');
-
-  if (toggle && menu) {
-    toggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isOpen = menu.classList.toggle('open');
-      toggle.classList.toggle('active', isOpen);
-      toggle.setAttribute('aria-expanded', isOpen);
+  // Payment method toggle (InstaPay / Vodafone Cash)
+  const methodBtns = document.querySelectorAll('.method-pill');
+  const methodValue = document.getElementById('preview-method-value');
+  methodBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const method = btn.getAttribute('data-method') || 'InstaPay';
+      methodBtns.forEach((other) => {
+        const isCurrent = other === btn;
+        other.classList.toggle('active', isCurrent);
+        other.setAttribute('aria-pressed', String(isCurrent));
+      });
+      if (methodValue) methodValue.textContent = method;
     });
+  });
 
-    // Close when tapping outside
-    document.addEventListener('click', (e) => {
-      if (!menu.contains(e.target) && !toggle.contains(e.target)) {
-        menu.classList.remove('open');
-        toggle.classList.remove('active');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
+  // Public order lookup demo
+  const lookupForm = document.getElementById('preview-lookup-form');
+  const lookupInput = document.getElementById('preview-order-id');
+  const lookupResult = document.getElementById('preview-lookup-result');
+  if (lookupForm && lookupInput && lookupResult) {
+    lookupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawId = lookupInput.value.trim();
+      const safeId = rawId || 'PK-2026-9418';
+      lookupInput.value = safeId;
 
-    // Close on escape key
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menu.classList.contains('open')) {
-        menu.classList.remove('open');
-        toggle.classList.remove('active');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    // Close when clicking any menu link
-    menu.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => {
-        menu.classList.remove('open');
-        toggle.classList.remove('active');
-        toggle.setAttribute('aria-expanded', 'false');
+      lookupResult.innerHTML = '';
+      const rows = [
+        ['Order', safeId, 'mono'],
+        ['Status', 'Fulfilled', 'positive'],
+        ['License key', 'W11P-9K4X-••••-7Q2M', 'mono'],
+      ];
+      rows.forEach(([label, value, extraClass]) => {
+        const row = document.createElement('div');
+        row.className = 'receipt-row';
+        const l = document.createElement('span');
+        l.className = 'receipt-label';
+        l.textContent = label;
+        const v = document.createElement('span');
+        v.className = `receipt-value ${extraClass}`;
+        v.textContent = value;
+        row.append(l, v);
+        lookupResult.append(row);
       });
     });
   }
 }
 
-// --- 7. WHATSAPP FAST-TRACK INQUIRY FORM & SCOPE SELECTOR ---
-function initContactForm() {
+function initBriefForm() {
   const form = document.getElementById('inquiry-form');
-  const scopeChips = document.querySelectorAll('.scope-chip');
+  const scopeBtns = document.querySelectorAll('.scope-btn');
   const scopeInput = document.getElementById('form-type');
-
-  // Interactive Scope Chips (one-tap mobile selection)
-  if (scopeChips.length && scopeInput) {
-    scopeChips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        scopeChips.forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-        const selectedValue = chip.getAttribute('data-value') || chip.textContent.trim();
-        scopeInput.value = selectedValue;
-      });
-    });
-  }
+  const nameInput = document.getElementById('form-name');
+  const notesInput = document.getElementById('form-notes');
+  const nameError = document.getElementById('error-name');
+  const notesError = document.getElementById('error-notes');
 
   if (!form) return;
+
+  scopeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      scopeBtns.forEach((other) => {
+        const isCurrent = other === btn;
+        other.classList.toggle('active', isCurrent);
+        other.setAttribute('aria-pressed', String(isCurrent));
+      });
+      if (scopeInput) {
+        scopeInput.value = btn.getAttribute('data-value') || btn.textContent.trim();
+      }
+    });
+  });
+
+  function setFieldError(input, errorEl, message) {
+    if (!input || !errorEl) return;
+    errorEl.textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  nameInput?.addEventListener('input', () => setFieldError(nameInput, nameError, ''));
+  notesInput?.addEventListener('input', () => setFieldError(notesInput, notesError, ''));
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    const name = document.getElementById('form-name')?.value.trim() || 'Client';
-    const type = scopeInput?.value || 'Custom Web Platform';
-    const notes = document.getElementById('form-notes')?.value.trim() || 'Ready to start our web project.';
+    const name = nameInput?.value.trim() || '';
+    const notes = notesInput?.value.trim() || '';
+    const scope = scopeInput?.value || 'Custom website';
 
-    const text = `Hi Nexifing! My name is ${name}.
+    let firstInvalid = null;
 
-I'm reaching out about a project:
-🚀 Scope: ${type}
+    if (!name) {
+      setFieldError(nameInput, nameError, 'Enter your name or company before opening WhatsApp.');
+      firstInvalid = nameInput;
+    } else {
+      setFieldError(nameInput, nameError, '');
+    }
 
-Project Vision & Details:
-${notes}
+    if (!notes) {
+      setFieldError(notesInput, notesError, 'Add a short summary of what you want to build.');
+      if (!firstInvalid) firstInvalid = notesInput;
+    } else {
+      setFieldError(notesInput, notesError, '');
+    }
 
-Looking forward to your thoughts and pricing!`;
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
 
-    const encoded = encodeURIComponent(text);
-    const waUrl = `https://wa.me/201202000210?text=${encoded}`;
+    const message = [
+      `Hi Nexifing, I am ${name}.`,
+      '',
+      `Project type: ${scope}`,
+      '',
+      'Project details:',
+      notes,
+    ].join('\n');
 
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    const url = `https://wa.me/201202000210?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   });
 }
-
